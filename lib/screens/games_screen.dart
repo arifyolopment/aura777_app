@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../api/api_client.dart';
@@ -62,17 +63,165 @@ class _GamesScreenState extends State<GamesScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.activeCategory.toUpperCase() == "WHEEL") {
+      return _buildWheelPage();
+    }
+
     if (_isLoading) {
       return const Center(
         child: CircularProgressIndicator(color: AppTheme.gold),
       );
     }
 
-    if (widget.activeCategory.toUpperCase() == "MINI") {
-      return _buildMiniGamesView();
-    }
-
     return _buildGameGridView();
+  }
+
+  Future<void> _launchNumberWheel() async {
+    final uid = await ApiClient.getUserId() ?? 0;
+    if (!mounted) return;
+    final res = await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => GamePlayerScreen(
+          gameUid: "number_wheel",
+          provider: "AURA",
+          gameTitle: "Number Wheel",
+          directLaunchUrl: "https://aura777.info/number_wheel.php?uid=$uid&app=1",
+        ),
+      ),
+    );
+    if (res == true) {
+      widget.onBalanceRefreshRequested();
+    }
+  }
+
+  Widget _buildWheelPage() {
+    return GestureDetector(
+      onTap: _launchNumberWheel,
+      child: Container(
+        margin: const EdgeInsets.fromLTRB(4, 6, 8, 76),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16),
+          gradient: const LinearGradient(
+            colors: [Color(0xFF19063D), Color(0xFF0E0226)],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+          ),
+          border: Border.all(color: const Color(0xFF5D288E), width: 1.2),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Text(
+              "NUMBER WHEEL",
+              style: TextStyle(
+                color: AppTheme.gold,
+                fontSize: 18,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 1.5,
+              ),
+            ),
+            const SizedBox(height: 4),
+            const Text(
+              "Tap the wheel to play & win big!",
+              style: TextStyle(color: Colors.white70, fontSize: 11),
+            ),
+            const SizedBox(height: 16),
+            // Spinner Wheel Graphic
+            SizedBox(
+              width: 230,
+              height: 246,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Positioned(
+                    top: 14,
+                    child: CustomPaint(
+                      size: const Size(220, 220),
+                      painter: _NumberWheelPainter(),
+                    ),
+                  ),
+                  // Top Red Pointer
+                  Positioned(
+                    top: 0,
+                    child: Container(
+                      width: 24,
+                      height: 28,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFE11D48),
+                        borderRadius: const BorderRadius.only(
+                          topLeft: Radius.circular(6),
+                          topRight: Radius.circular(6),
+                          bottomLeft: Radius.circular(14),
+                          bottomRight: Radius.circular(14),
+                        ),
+                        border: Border.all(color: AppTheme.gold, width: 2),
+                        boxShadow: const [
+                          BoxShadow(color: Colors.black54, blurRadius: 4, offset: Offset(0, 2)),
+                        ],
+                      ),
+                      child: const Center(
+                        child: CircleAvatar(radius: 3, backgroundColor: AppTheme.gold),
+                      ),
+                    ),
+                  ),
+                  // Center Gold Hub
+                  Positioned(
+                    top: 86,
+                    child: Container(
+                      width: 76,
+                      height: 76,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: AppTheme.goldGradient,
+                        border: Border.all(color: const Color(0xFF451A03), width: 3),
+                        boxShadow: const [
+                          BoxShadow(color: Color(0x99FFB800), blurRadius: 12),
+                        ],
+                      ),
+                      child: const Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.play_arrow_rounded, color: Color(0xFF451A03), size: 28),
+                          Text(
+                            "SPIN",
+                            style: TextStyle(
+                              color: Color(0xFF451A03),
+                              fontSize: 11,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 18),
+            // Play Button
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 10),
+              decoration: BoxDecoration(
+                gradient: AppTheme.goldGradient,
+                borderRadius: BorderRadius.circular(24),
+                boxShadow: const [
+                  BoxShadow(color: Color(0x66FFB800), blurRadius: 10, offset: Offset(0, 3)),
+                ],
+              ),
+              child: const Text(
+                "PLAY NUMBER WHEEL",
+                style: TextStyle(
+                  color: Color(0xFF451A03),
+                  fontSize: 13,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Widget _buildGameGridView() {
@@ -351,6 +500,13 @@ class _GamesScreenState extends State<GamesScreen> {
   Widget _buildMiniGamesView() {
     final List<Map<String, dynamic>> miniGames = [
       {
+        "title": "Number Wheel",
+        "badge": "HOT",
+        "color": const Color(0xFF9333EA),
+        "icon": Icons.casino,
+        "isNumberWheel": true,
+      },
+      {
         "title": "Golden Bank 2",
         "badge": null,
         "color": const Color(0xFF7A4A00),
@@ -439,17 +595,27 @@ class _GamesScreenState extends State<GamesScreen> {
         final bool isAviator = item["isAviator"] == true;
 
         return GestureDetector(
-          onTap: () {
-            Navigator.push(
+          onTap: () async {
+            String? directUrl;
+            if (item["isNumberWheel"] == true) {
+              final uid = await ApiClient.getUserId() ?? 0;
+              directUrl = "https://aura777.info/number_wheel.php?uid=$uid&app=1";
+            }
+            if (!context.mounted) return;
+            final res = await Navigator.push(
               context,
               MaterialPageRoute(
                 builder: (_) => GamePlayerScreen(
                   gameUid: item["title"].toString().toLowerCase().replaceAll(" ", "_"),
                   provider: "MINI",
                   gameTitle: item["title"],
+                  directLaunchUrl: directUrl,
                 ),
               ),
             );
+            if (res == true) {
+              widget.onBalanceRefreshRequested();
+            }
           },
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -609,4 +775,84 @@ class GameCardData {
     this.gameUid,
     this.provider,
   });
+}
+
+class _NumberWheelPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = size.width / 2;
+
+    // Outer gold rim
+    final rimPaint = Paint()
+      ..shader = const LinearGradient(
+        colors: [Color(0xFFFFDF7A), Color(0xFFB45309), Color(0xFFFFAB00)],
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+      ).createShader(Rect.fromCircle(center: center, radius: radius));
+    canvas.drawCircle(center, radius, rimPaint);
+
+    // Rim lights
+    final lightPaint = Paint()..color = Colors.white;
+    for (int i = 0; i < 20; i++) {
+      final angle = (2 * math.pi / 20) * i;
+      final lx = center.dx + (radius - 6) * math.cos(angle);
+      final ly = center.dy + (radius - 6) * math.sin(angle);
+      canvas.drawCircle(Offset(lx, ly), 2.2, lightPaint);
+    }
+
+    // 10 segments
+    final innerRadius = radius - 12;
+    const numbers = ["2", "6", "4", "7", "0", "1", "3", "5", "8", "9"];
+    final sweepAngle = (2 * math.pi) / 10;
+
+    for (int i = 0; i < 10; i++) {
+      final startAngle = -math.pi / 2 - sweepAngle / 2 + i * sweepAngle;
+      final segPaint = Paint()
+        ..color = i.isEven ? const Color(0xFFFFF3C4) : const Color(0xFFFDE8F3)
+        ..style = PaintingStyle.fill;
+
+      canvas.drawArc(
+        Rect.fromCircle(center: center, radius: innerRadius),
+        startAngle,
+        sweepAngle,
+        true,
+        segPaint,
+      );
+
+      final borderPaint = Paint()
+        ..color = const Color(0xFFD97706)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2;
+      canvas.drawArc(
+        Rect.fromCircle(center: center, radius: innerRadius),
+        startAngle,
+        sweepAngle,
+        true,
+        borderPaint,
+      );
+
+      // Draw number
+      final textAngle = startAngle + sweepAngle / 2;
+      final tx = center.dx + (innerRadius * 0.72) * math.cos(textAngle);
+      final ty = center.dy + (innerRadius * 0.72) * math.sin(textAngle);
+
+      final tp = TextPainter(
+        text: TextSpan(
+          text: numbers[i],
+          style: const TextStyle(
+            color: Color(0xFF1E1B4B),
+            fontSize: 15,
+            fontWeight: FontWeight.w900,
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+
+      tp.paint(canvas, Offset(tx - tp.width / 2, ty - tp.height / 2));
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

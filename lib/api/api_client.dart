@@ -78,6 +78,56 @@ class ApiClient {
     }
   }
 
+  // 1b. Player Signup / Register
+  static Future<void> register({
+    required String name,
+    required String phone,
+    required String username,
+    required String password,
+    String email = "",
+  }) async {
+    try {
+      final dioWeb = Dio(BaseOptions(
+        baseUrl: "https://aura777.info",
+        connectTimeout: const Duration(seconds: 15),
+        receiveTimeout: const Duration(seconds: 15),
+      ));
+
+      final res = await dioWeb.post(
+        "/register.php",
+        data: {
+          "name": name,
+          "phone": phone,
+          "email": email,
+          "username": username,
+          "password": password,
+        },
+        options: Options(
+          contentType: Headers.formUrlEncodedContentType,
+          responseType: ResponseType.plain,
+        ),
+      );
+
+      final body = res.data.toString();
+      if (body.contains("Account created successfully") || body.contains("Registration successful")) {
+        return;
+      } else if (body.contains("Username is already taken")) {
+        throw Exception("Username is already taken. Please choose another.");
+      } else if (body.contains("Phone number already")) {
+        throw Exception("Phone number is already registered.");
+      } else {
+        // Parse any error alert from HTML
+        final match = RegExp(r'class="bg-red-500\/10[^>]*>([^<]+)<\/div>').firstMatch(body);
+        if (match != null) {
+          throw Exception(match.group(1)!.trim());
+        }
+        throw Exception("Registration failed. Please check your details.");
+      }
+    } on DioException catch (e) {
+      throw Exception(e.message ?? "Network error during registration");
+    }
+  }
+
   // 2. Fetch Profile & Live Wallet Balance
   static Future<UserProfile> getProfile() async {
     final token = await getToken();

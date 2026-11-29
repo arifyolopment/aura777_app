@@ -4,6 +4,7 @@ import '../api/api_client.dart';
 import '../models/models.dart';
 import '../theme/app_theme.dart';
 import 'games_screen.dart';
+import 'game_player_screen.dart';
 import 'deposit_screen.dart';
 import 'withdraw_screen.dart';
 import 'history_screen.dart';
@@ -18,7 +19,7 @@ class MainScreen extends StatefulWidget {
 
 class _MainScreenState extends State<MainScreen> {
   int _bottomNavIndex = 0; // 0: Home/T2, 1: VIP, 2: Earn, 3: Shop
-  String _selectedCategory = "HOT"; // HOT, Casino, Slots, Mini
+  String _selectedCategory = "Wheel"; // Wheel, HOT, Casino, Slots
   UserProfile? _user;
   bool _isLoadingUser = true;
 
@@ -167,6 +168,25 @@ class _MainScreenState extends State<MainScreen> {
     );
   }
 
+  Future<void> _openNumberWheel() async {
+    final uid = _user?.id ?? await ApiClient.getUserId() ?? 0;
+    if (!mounted) return;
+    final res = await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => GamePlayerScreen(
+          gameUid: "number_wheel",
+          provider: "AURA",
+          gameTitle: "Number Wheel",
+          directLaunchUrl: "https://aura777.info/number_wheel.php?uid=$uid&app=1",
+        ),
+      ),
+    );
+    if (res == true) {
+      _refreshBalance();
+    }
+  }
+
   Widget _buildBannerSlide1() {
     // GET ₹500 Spin Now (Image 1)
     return Container(
@@ -238,21 +258,24 @@ class _MainScreenState extends State<MainScreen> {
                       ),
                       const SizedBox(height: 8),
                       // Spin Now Button
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-                        decoration: BoxDecoration(
-                          gradient: AppTheme.goldGradient,
-                          borderRadius: BorderRadius.circular(20),
-                          boxShadow: const [
-                            BoxShadow(color: Color(0x66FFB800), blurRadius: 6, offset: Offset(0, 2)),
-                          ],
-                        ),
-                        child: const Text(
-                          "Spin Now",
-                          style: TextStyle(
-                            color: Color(0xFF451A03),
-                            fontWeight: FontWeight.w900,
-                            fontSize: 11,
+                      GestureDetector(
+                        onTap: _openNumberWheel,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                          decoration: BoxDecoration(
+                            gradient: AppTheme.goldGradient,
+                            borderRadius: BorderRadius.circular(20),
+                            boxShadow: const [
+                              BoxShadow(color: Color(0x66FFB800), blurRadius: 6, offset: Offset(0, 2)),
+                            ],
+                          ),
+                          child: const Text(
+                            "Spin Now",
+                            style: TextStyle(
+                              color: Color(0xFF451A03),
+                              fontWeight: FontWeight.w900,
+                              fontSize: 11,
+                            ),
                           ),
                         ),
                       ),
@@ -672,13 +695,13 @@ class _MainScreenState extends State<MainScreen> {
       margin: const EdgeInsets.only(left: 6, right: 4, top: 4, bottom: 65),
       child: Column(
         children: [
+          _buildSidebarTab("Wheel", Icons.stars),
+          const SizedBox(height: 6),
           _buildSidebarTab("HOT", Icons.local_fire_department, hasFire: true),
           const SizedBox(height: 6),
           _buildSidebarTab("Casino", Icons.casino),
           const SizedBox(height: 6),
           _buildSidebarTab("Slots", Icons.looks_one),
-          const SizedBox(height: 6),
-          _buildSidebarTab("Mini", Icons.sports_esports),
           const Spacer(),
           // Floating VIP / Gift Code Shortcut (Image 1, 2, 3)
           Container(
@@ -708,12 +731,16 @@ class _MainScreenState extends State<MainScreen> {
     );
   }
 
-  Widget _buildSidebarTab(String title, IconData icon, {bool hasFire = false}) {
+  Widget _buildSidebarTab(String title, IconData icon, {bool hasFire = false, VoidCallback? onTapOverride}) {
     final bool isSelected = _selectedCategory.toUpperCase() == title.toUpperCase();
 
     return GestureDetector(
       onTap: () {
-        setState(() => _selectedCategory = title);
+        if (onTapOverride != null) {
+          onTapOverride();
+        } else {
+          setState(() => _selectedCategory = title);
+        }
       },
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
@@ -792,9 +819,7 @@ class _MainScreenState extends State<MainScreen> {
           Positioned(
             top: 0,
             child: GestureDetector(
-              onTap: () {
-                _showClaimBonusDialog();
-              },
+              onTap: _openNumberWheel,
               child: Container(
                 width: 72,
                 height: 54,

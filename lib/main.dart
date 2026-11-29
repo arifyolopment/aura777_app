@@ -5,24 +5,18 @@ import 'theme/app_theme.dart';
 import 'screens/login_screen.dart';
 import 'screens/main_screen.dart';
 
-void main() async {
+void main() {
   WidgetsFlutterBinding.ensureInitialized();
   SystemChrome.setPreferredOrientations([
     DeviceOrientation.portraitUp,
     DeviceOrientation.portraitDown,
   ]);
 
-  final prefs = await SharedPreferences.getInstance();
-  final token = prefs.getString('auth_token');
-  final bool isLoggedIn = token != null && token.isNotEmpty;
-
-  runApp(Aura777App(isLoggedIn: isLoggedIn));
+  runApp(const Aura777App());
 }
 
 class Aura777App extends StatelessWidget {
-  final bool isLoggedIn;
-
-  const Aura777App({super.key, required this.isLoggedIn});
+  const Aura777App({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -30,7 +24,51 @@ class Aura777App extends StatelessWidget {
       title: 'AURA777 Game App',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.darkTheme,
-      home: isLoggedIn ? const MainScreen() : const LoginScreen(),
+      home: const _StartupGate(),
     );
+  }
+}
+
+class _StartupGate extends StatefulWidget {
+  const _StartupGate();
+
+  @override
+  State<_StartupGate> createState() => _StartupGateState();
+}
+
+class _StartupGateState extends State<_StartupGate> {
+  bool? _isLoggedIn;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkSession();
+  }
+
+  Future<void> _checkSession() async {
+    bool loggedIn = false;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('auth_token');
+      loggedIn = token != null && token.isNotEmpty;
+    } catch (_) {
+      loggedIn = false;
+    }
+    if (mounted) {
+      setState(() => _isLoggedIn = loggedIn);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_isLoggedIn == null) {
+      return const Scaffold(
+        backgroundColor: AppTheme.background,
+        body: Center(
+          child: CircularProgressIndicator(color: AppTheme.gold),
+        ),
+      );
+    }
+    return _isLoggedIn! ? const MainScreen() : const LoginScreen();
   }
 }

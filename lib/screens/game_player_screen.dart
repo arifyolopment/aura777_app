@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:webview_flutter/webview_flutter.dart';
@@ -38,6 +39,14 @@ class _GamePlayerScreenState extends State<GamePlayerScreen> {
   }
 
   Future<void> _initPlayer() async {
+    if (!Platform.isAndroid && !Platform.isIOS) {
+      setState(() {
+        _errorMessage = "In-app WebView gameplay is supported on Android & iOS mobile devices.\n\nPlease test on an Android APK or iOS device.";
+        _isLoading = false;
+      });
+      return;
+    }
+
     try {
       final prefs = await SharedPreferences.getInstance();
       final token = prefs.getString('auth_token') ?? '';
@@ -58,7 +67,17 @@ class _GamePlayerScreenState extends State<GamePlayerScreen> {
         );
       }
 
-      final targetGameUrl = "https://aura777.info/play_game.php?game_id=${widget.gameUid}&provider=${widget.provider}";
+      final targetGameUrl = (widget.directLaunchUrl != null && widget.directLaunchUrl!.isNotEmpty)
+          ? widget.directLaunchUrl!
+          : "https://aura777.info/play_game.php?game_id=${widget.gameUid}&provider=${widget.provider}";
+
+      if (!Platform.isAndroid && !Platform.isIOS) {
+        setState(() {
+          _errorMessage = "In-app WebView gameplay is supported on Android & iOS mobile devices.\n\nPlease test on an Android APK or iOS device.";
+          _isLoading = false;
+        });
+        return;
+      }
 
       _controller = WebViewController()
         ..setJavaScriptMode(JavaScriptMode.unrestricted)
@@ -103,8 +122,16 @@ class _GamePlayerScreenState extends State<GamePlayerScreen> {
           ),
         );
 
-      // If user has saved credentials, perform seamless web session handshake first
-      if (username.isNotEmpty && password.isNotEmpty && sessCookie.isEmpty) {
+      // If directLaunchUrl is provided (e.g. number_wheel.php?uid=...&app=1), load it directly
+      if (widget.directLaunchUrl != null && widget.directLaunchUrl!.isNotEmpty) {
+        await _controller.loadRequest(
+          Uri.parse(targetGameUrl),
+          headers: {
+            if (token.isNotEmpty) "Authorization": "Bearer $token",
+            "X-Requested-With": "com.aura777.app",
+          },
+        );
+      } else if (username.isNotEmpty && password.isNotEmpty && sessCookie.isEmpty) {
         final loginUrl = "https://aura777.info/login.php?redirect=${Uri.encodeComponent('/play_game.php?game_id=${widget.gameUid}&provider=${widget.provider}')}";
         
         final postBody = Uint8List.fromList(
