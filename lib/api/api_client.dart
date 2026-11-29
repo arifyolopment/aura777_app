@@ -26,6 +26,11 @@ class ApiClient {
     return prefs.getInt('user_id');
   }
 
+  static Future<String> getUserRole() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString('user_role') ?? 'user';
+  }
+
   // 1. Player Login
   static Future<Map<String, dynamic>> login(String username, String password) async {
     try {
@@ -46,6 +51,7 @@ class ApiClient {
         final token = data['token'] ?? '';
         final userId = data['user_id'] ?? data['id'] ?? 0;
         final uname = data['username'] ?? username;
+        final role = (data['role'] ?? data['account_type'] ?? 'user').toString().toLowerCase();
 
         // Extract and persist PHP session cookie if returned by server
         String? sessCookie;
@@ -65,6 +71,7 @@ class ApiClient {
         await prefs.setString('auth_token', token.toString());
         await prefs.setInt('user_id', userId is int ? userId : int.tryParse(userId.toString()) ?? 0);
         await prefs.setString('username', uname.toString());
+        await prefs.setString('user_role', role);
         await prefs.setString('user_password', password);
         if (sessCookie != null) {
           await prefs.setString('sess_cookie', sessCookie);

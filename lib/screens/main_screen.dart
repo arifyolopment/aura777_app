@@ -5,6 +5,7 @@ import '../models/models.dart';
 import '../theme/app_theme.dart';
 import 'games_screen.dart';
 import 'game_player_screen.dart';
+import 'bet_history_screen.dart';
 import 'deposit_screen.dart';
 import 'withdraw_screen.dart';
 import 'history_screen.dart';
@@ -21,6 +22,7 @@ class _MainScreenState extends State<MainScreen> {
   int _bottomNavIndex = 0; // 0: Home/T2, 1: VIP, 2: Earn, 3: Shop
   String _selectedCategory = "Wheel"; // Wheel, HOT, Casino, Slots
   UserProfile? _user;
+  String _userRole = 'user';
   bool _isLoadingUser = true;
 
   // Banner carousel page controller
@@ -78,8 +80,12 @@ class _MainScreenState extends State<MainScreen> {
   Future<void> _refreshBalance() async {
     setState(() => _isLoadingUser = true);
     try {
+      final role = await ApiClient.getUserRole();
       final user = await ApiClient.getProfile();
-      setState(() => _user = user);
+      setState(() {
+        _userRole = role;
+        _user = user;
+      });
     } catch (_) {} finally {
       setState(() => _isLoadingUser = false);
     }
@@ -702,6 +708,19 @@ class _MainScreenState extends State<MainScreen> {
           _buildSidebarTab("Casino", Icons.casino),
           const SizedBox(height: 6),
           _buildSidebarTab("Slots", Icons.looks_one),
+          if (_userRole == 'master_admin' || _userRole == 'master') ...[
+            const SizedBox(height: 6),
+            _buildSidebarTab(
+              "Bet History",
+              Icons.receipt_long,
+              onTapOverride: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const BetHistoryScreen()),
+                );
+              },
+            ),
+          ],
           const Spacer(),
           // Floating VIP / Gift Code Shortcut (Image 1, 2, 3)
           Container(
